@@ -1,0 +1,30 @@
+name: Update
+
+on:
+  schedule:
+    - cron: "23 5 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency: update
+
+jobs:
+  update:
+    runs-on: macos-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Check for a new release
+        run: scripts/update.sh
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - name: Commit the new version
+        run: |
+          git diff --quiet && exit 0
+          version=$(sed -n 's/^  version "\(.*\)"$/\1/p' Casks/flectar-mail.rb)
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -am "Update flectar-mail to $version"
+          git push
